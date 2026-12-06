@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0E6B74">
+  <meta name="description" content="Thuỷ Tĩnh — Ứng dụng nhắc uống nước thông minh theo cân nặng, theo dõi lịch sử 7 ngày và chuỗi ngày đạt mục tiêu.">
+  <title>Thuỷ Tĩnh — Nhắc Uống Nước</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:wght@600;700&subset=vietnamese&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C12 2.5 5.5 10.2 5.5 14.8C5.5 18.5 8.4 21.5 12 21.5C15.6 21.5 18.5 18.5 18.5 14.8C18.5 10.2 12 2.5 12 2.5Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M9 15.2C9 16.8 10.3 18.1 11.9 18.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Thuỷ Tĩnh</h1>
+          <p class="brand-date" id="todayDateLabel">Hôm nay</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn hidden" id="installPwaBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>
+          </svg>
+          Cài ứng dụng
+        </button>
+        <button type="button" class="btn" id="openGoalModalBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2"/><path d="M12 19v2"/>
+          </svg>
+          Mục tiêu
+        </button>
+        <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="Chuyển giao diện sáng tối" title="Chuyển giao diện sáng / tối">
+          <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="reminder-banner hidden" id="reminderBanner" role="status" aria-live="polite">
+      <div class="reminder-banner-text">
+        <div class="reminder-banner-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+          </svg>
+        </div>
+        <div>
+          <strong id="bannerTitle">Đã đến giờ uống nước</strong>
+          <p class="setting-hint" id="bannerMessage">Uống một cốc nước khoảng 250 ml để giữ nhịp tỉnh táo.</p>
+        </div>
+      </div>
+      <div class="reminder-banner-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="bannerDrinkBtn">Đã uống +250 ml</button>
+        <button type="button" class="btn btn-sm" id="bannerSnoozeBtn">Nhắc lại sau 10 phút</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="bannerDismissBtn">Đóng</button>
+      </div>
+    </section>
+
+    <main class="layout-top">
+      <!-- Hero Hydration Card -->
+      <section class="card" aria-labelledby="heroHeading">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker">Theo dõi trong ngày</p>
+            <h2 class="card-title" id="heroHeading">Lượng nước hôm nay</h2>
+          </div>
+          <span class="status-pill" id="goalStatusPill">0% mục tiêu</span>
+        </div>
+
+        <div class="hero-body">
+          <div class="vessel-wrap" aria-hidden="true">
+            <svg class="vessel-svg" viewBox="0 0 180 236" fill="none">
+              <defs>
+                <clipPath id="vesselClip">
+                  <rect x="26" y="18" width="128" height="200" rx="28"/>
+                </clipPath>
+              </defs>
+              <rect x="24" y="16" width="132" height="204" rx="30" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="2"/>
+              <g clip-path="url(#vesselClip)">
+                <g id="liquidLevelGroup" class="wave-path" transform="translate(0, 200)">
+                  <g class="wave-anim-2">
+                    <path d="M0 10 Q40 2 80 10 T160 10 T240 10 T320 10 V240 H0 Z" fill="var(--accent-2)" fill-opacity="0.45"/>
+                  </g>
+                  <g class="wave-anim-1">
+                    <path d="M0 12 Q40 20 80 12 T160 12 T240 12 T320 12 V240 H0 Z" fill="var(--accent)" fill-opacity="0.88"/>
+                  </g>
+                </g>
+              </g>
+              <!-- Measurement ticks -->
+              <line x1="138" y1="68" x2="148" y2="68" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.45"/>
+              <line x1="134" y1="118" x2="148" y2="118" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.45"/>
+              <line x1="138" y1="168" x2="148" y2="168" stroke="var(--text-muted)" stroke-width="1.5" stroke-opacity="0.45"/>
+              <rect x="24" y="16" width="132" height="204" rx="30" stroke="var(--border-strong)" stroke-width="2"/>
+              <text id="vesselPercentText" x="90" y="126" text-anchor="middle" fill="var(--text)" font-family="JetBrains Mono, monospace" font-size="24" font-weight="700">0%</text>
+            </svg>
+          </div>
+
+          <div class="hero-metrics">
+            <div>
+              <div class="intake-readout">
+                <span class="intake-current" id="currentIntakeText">0 ml</span>
+                <span class="intake-goal" id="goalIntakeText">/ 2.100 ml</span>
+              </div>
+              <p class="intake-sub" id="remainingText">Còn thiếu 2.100 ml để đạt mục tiêu hôm nay</p>
+            </div>
+
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalProgressBar">
+              <div class="progress-fill" id="goalProgressFill"></div>
+            </div>
+
+            <div class="quick-actions" role="group" aria-label="Bấm nhanh lượng nước">
+              <button type="button" class="quick-btn" data-add-ml="150">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 5h12l-1.4 13a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8L6 5Z"/>
+                  <path d="M7.2 12h9.6"/>
+                </svg>
+                <span class="quick-btn-val">+150 ml</span>
+                <span class="quick-btn-label">Ngụm nhỏ</span>
+              </button>
+              <button type="button" class="quick-btn" data-add-ml="250">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 4h14l-1.6 15a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5 4Z"/>
+                  <path d="M6.4 10.5h11.2"/>
+                </svg>
+                <span class="quick-btn-val">+250 ml</span>
+                <span class="quick-btn-label">Cốc chuẩn</span>
+              </button>
+              <button type="button" class="quick-btn" data-add-ml="500">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 3h6v2l2 2.5V19a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7.5L9 5V3Z"/>
+                  <path d="M7 12h10"/>
+                </svg>
+                <span class="quick-btn-val">+500 ml</span>
+                <span class="quick-btn-label">Bình lớn</span>
+              </button>
+            </div>
+
+            <form class="custom-add-row" id="customAddForm">
+              <div class="input-group">
+                <input type="number" id="customMlInput" min="10" max="2000" step="10" placeholder="Nhập lượng khác (vd 300)" aria-label="Nhập lượng nước tùy chỉnh (ml)">
+                <span class="input-unit">ml</span>
+              </div>
+              <button type="submit" class="btn btn-primary">Thêm</button>
+              <button type="button" class="btn" id="undoBtn" disabled>Hoàn tác</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Reminder + Streak -->
+      <div class="right-stack">
+        <section class="card" aria-labelledby="reminderHeading">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Nhắc nhở định kỳ</p>
+              <h2 class="card-title" id="reminderHeading">Lịch hẹn uống nước</h2>
+            </div>
+            <span class="status-pill is-active" id="reminderStatePill">Đang bật</span>
+          </div>
+
+          <div class="countdown-box">
+            <div>
+              <div class="countdown-time mono" id="countdownDisplay">45:00</div>
+              <p class="countdown-meta" id="nextReminderMeta">Lần nhắc kế tiếp lúc --:--</p>
+            </div>
+            <label class="toggle-switch" title="Bật hoặc tắt nhắc uống nước">
+              <input type="checkbox" id="reminderEnabledToggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="form-field">
+            <label>Chu kỳ nhắc</label>
+            <div class="interval-chips" id="intervalChips" role="group" aria-label="Chọn chu kỳ nhắc">
+              <button type="button" class="chip-btn" data-interval="30">30 phút</button>
+              <button type="button" class="chip-btn is-selected" data-interval="45">45 phút</button>
+              <button type="button" class="chip-btn" data-interval="60">60 phút</button>
+              <button type="button" class="chip-btn" data-interval="90">90 phút</button>
+              <button type="button" class="chip-btn" data-interval="120">120 phút</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Khung giờ ngủ không làm phiền</div>
+              <div class="setting-hint">Tự tạm dừng nhắc trong giờ nghỉ</div>
+            </div>
+            <label class="toggle-switch" title="Bật hoặc tắt khung giờ ngủ">
+              <input type="checkbox" id="quietEnabledToggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="quiet-time-inputs" id="quietTimeRow">
+            <span class="setting-hint">Từ</span>
+            <input type="time" class="time-input" id="quietStartInput" value="22:30" aria-label="Giờ bắt đầu nghỉ">
+            <span class="setting-hint">đến</span>
+            <input type="time" class="time-input" id="quietEndInput" value="07:00" aria-label="Giờ kết thúc nghỉ">
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Âm báo giọt nước</div>
+              <div class="setting-hint">Phát tiếng nhẹ khi đến giờ nhắc</div>
+            </div>
+            <label class="toggle-switch" title="Bật hoặc tắt âm báo">
+              <input type="checkbox" id="soundEnabledToggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="reminder-footer-actions">
+            <button type="button" class="btn btn-sm" id="requestNotifBtn">Bật thông báo trình duyệt</button>
+            <button type="button" class="btn btn-sm" id="testReminderBtn">Thử nhắc ngay</button>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="streakHeading">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Thành tích</p>
+              <h2 class="card-title" id="streakHeading">Chuỗi ngày &amp; Hồ sơ</h2>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <span class="stat-val mono" id="currentStreakVal">0 ngày</span>
+              <span class="stat-lbl">Chuỗi hiện tại</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-val mono" id="bestStreakVal">0 ngày</span>
+              <span class="stat-lbl">Kỷ lục cao nhất</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-val mono" id="avg7DayVal">0 ml</span>
+              <span class="stat-lbl">Trung bình 7 ngày</span>
+            </div>
+          </div>
+
+          <div class="profile-note">
+            <span id="profileSummaryText">60 kg · Vận động vừa · Mục tiêu 2.100 ml/ngày</span>
+            <button type="button" class="btn btn-sm" id="editProfileInlineBtn">Tính lại</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <section class="layout-bottom">
+      <!-- 7-Day History Chart -->
+      <section class="card" aria-labelledby="historyHeading">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker">Thống kê tuần</p>
+            <h2 class="card-title" id="historyHeading">Lịch sử 7 ngày gần nhất</h2>
+          </div>
+          <span class="status-pill mono" id="weekGoalCountPill">0/7 ngày đạt</span>
+        </div>
+
+        <div class="chart-wrap">
+          <svg id="historyChartSvg" class="chart-svg" viewBox="0 0 600 220" role="img" aria-label="Biểu đồ lượng nước uống 7 ngày gần nhất"></svg>
+        </div>
+
+        <div class="chart-detail" id="chartDetailBar">
+          <span>Chọn hoặc chạm vào một cột để xem chi tiết ngày đó</span>
+          <span class="mono" id="chartDetailValue">—</span>
+        </div>
+      </section>
+
+      <!-- Today's Log -->
+      <section class="card" aria-labelledby="logHeading">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker">Chi tiết</p>
+            <h2 class="card-title" id="logHeading">Nhật ký hôm nay</h2>
+          </div>
+          <span class="status-pill mono" id="todayLogCountPill">0 lần</span>
+        </div>
+
+        <ul class="log-list" id="todayLogList"></ul>
+        <div class="empty-state hidden" id="todayLogEmpty">
+          Chưa có lần uống nào hôm nay. Bấm +150 ml, +250 ml hoặc +500 ml để bắt đầu ghi nhận.
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <!-- Goal & Weight Calculator Modal -->
+  <div class="modal-backdrop hidden" id="goalModal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="modal-card">
+      <div class="card-head">
+        <div>
+          <p class="card-kicker">Cá nhân hoá</p>
+          <h2 class="card-title" id="goalModalTitle">Tính mục tiêu theo cân nặng</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeGoalModalBtn" aria-label="Đóng hộp thoại">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="form-field">
+        <label for="weightRangeInput">Cân nặng hiện tại: <strong class="mono" id="weightReadout">60 kg</strong></label>
+        <div class="range-row">
+          <input type="range" id="weightRangeInput" min="35" max="150" step="1" value="60">
+          <input type="number" class="time-input" id="weightNumberInput" min="30" max="180" value="60" style="width: 74px;">
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="activitySelect">Mức độ vận động</label>
+        <select class="select-input" id="activitySelect">
+          <option value="0">Ít vận động (làm việc bàn giấy, +0 ml)</option>
+          <option value="300">Vận động vừa (đi bộ / tập nhẹ, +300 ml)</option>
+          <option value="600">Năng động (tập thể thao nặng, +600 ml)</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="weatherSelect">Thời tiết / Môi trường</label>
+        <select class="select-input" id="weatherSelect">
+          <option value="0">Mát mẻ / điều hoà (+0 ml)</option>
+          <option value="250">Nóng ẩm / ngoài trời (+250 ml)</option>
+        </select>
+      </div>
+
+      <div class="formula-box">
+        <span class="setting-hint" id="formulaBreakdownText">60 kg × 35 ml + 0 ml = 2.100 ml</span>
+        <strong class="mono" id="recommendedGoalText">Khuyến nghị: 2.100 ml/ngày</strong>
+      </div>
+
+      <div class="form-field">
+        <label for="manualGoalInput">Hoặc đặt mục tiêu tuỳ chỉnh (ml/ngày)</label>
+        <div class="input-group">
+          <input type="number" id="manualGoalInput" min="800" max="6000" step="50" value="2100">
+          <span class="input-unit">ml</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn" id="useRecommendedBtn">Dùng mức khuyến nghị</button>
+        <button type="button" class="btn btn-primary" id="saveGoalBtn">Lưu mục tiêu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toastEl" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
